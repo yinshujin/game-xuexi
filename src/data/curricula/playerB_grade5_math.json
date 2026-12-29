@@ -1,0 +1,462 @@
+{
+  "worldId": "playerB",
+  "curriculumVersion": "2026.1",
+  "gradeLabel": "五年级上册",
+  "subjectLabel": "数学",
+  "textbookRef": "2026 深圳北师大版小学五年级数学上册",
+  "worldTitle": "星辰魔法学院 · 精灵秘境",
+  "worldSubtitle": "用小数、图形面积、因数与分数的魔法咒语，点亮星辰七大秘境！",
+  "heroName": "星辰见习生 Luna",
+  "heroTitle": "精灵秘境几何与数理学者",
+  "themePalette": {
+    "primary": "#a855f7",
+    "secondary": "#ec4899",
+    "accent": "#38bdf8",
+    "bgGradient": "linear-gradient(135deg, #1e1b4b 0%, #4c1d95 52%, #831843 100%)"
+  },
+  "map": {
+    "id": "starlight-academy-courtyard",
+    "name": "星辰魔法学院 · 秘境广场",
+    "width": 16,
+    "height": 12,
+    "tileSize": 48,
+    "theme": "star-academy",
+    "spawn": { "x": 4, "y": 8 },
+    "layout": [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 0, 4, 0, 0, 3, 0, 2, 2, 0, 3, 0, 4, 0, 0, 1],
+      [1, 0, 2, 2, 2, 0, 0, 2, 0, 0, 0, 2, 2, 2, 0, 1],
+      [1, 0, 2, 0, 0, 0, 4, 2, 0, 4, 0, 2, 0, 0, 0, 1],
+      [1, 3, 2, 0, 5, 5, 5, 2, 5, 5, 5, 2, 0, 3, 0, 1],
+      [1, 0, 2, 0, 5, 0, 0, 2, 0, 0, 5, 2, 0, 0, 4, 1],
+      [1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1],
+      [1, 4, 0, 0, 2, 0, 0, 5, 0, 0, 2, 0, 0, 3, 0, 1],
+      [1, 0, 3, 0, 2, 2, 2, 5, 2, 2, 2, 0, 4, 0, 0, 1],
+      [1, 0, 0, 4, 0, 0, 0, 2, 0, 0, 0, 0, 2, 2, 0, 1],
+      [1, 0, 0, 0, 3, 0, 0, 2, 0, 4, 0, 3, 0, 0, 0, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ]
+  },
+  "units": [
+    {
+      "id": "math-u1-decimal",
+      "order": 1,
+      "title": "第一单元 · 小数除法",
+      "subtitle": "精打细算与商的近似值",
+      "summary": "除数是小数时，利用商不变规律把除数转化成整数，再按整数除法计算，注意小数点对齐。",
+      "keyFormulasOrWords": ["除数扩大10倍，被除数也扩大10倍", "循环小数与四舍五入取近似值", "商的小数点与被除数对齐"]
+    },
+    {
+      "id": "math-u2-symmetry",
+      "order": 2,
+      "title": "第二单元 · 轴对称和平移",
+      "subtitle": "对称轴与图形平移",
+      "summary": "理解轴对称图形的对称轴条数，掌握图形平移时「先找关键点，再按方向和格数平移」的方法。",
+      "keyFormulasOrWords": ["等腰三角形1条，等边三角形3条，圆有无数条对称轴", "平移只改变位置，不改变形状和大小"]
+    },
+    {
+      "id": "math-u3-factors",
+      "order": 3,
+      "title": "第三单元 · 倍数与因数",
+      "subtitle": "2/3/5的倍数特征与质数合数",
+      "summary": "掌握 2、3、5 的倍数特征，区分质数与合数（1 既不是质数也不是合数，2 是唯一偶质数）。",
+      "keyFormulasOrWords": ["3的倍数：各位数字之和是3的倍数", "2的倍数：个位0,2,4,6,8", "5的倍数：个位0或5", "最小质数是2，最小合数是4"]
+    },
+    {
+      "id": "math-u4-polygon",
+      "order": 4,
+      "title": "第四单元 · 多边形的面积",
+      "subtitle": "平行四边形、三角形与梯形面积",
+      "summary": "利用割补与拼组思想推导多边形面积公式，牢记三角形和梯形公式中的「除以 2」。",
+      "keyFormulasOrWords": ["平行四边形 S = a × h", "三角形 S = a × h ÷ 2", "梯形 S = (a + b) × h ÷ 2"]
+    },
+    {
+      "id": "math-u5-fraction",
+      "order": 5,
+      "title": "第五单元 · 分数的意义",
+      "subtitle": "分数基本性质、约分与公因数",
+      "summary": "理解真分数与假分数、分数与除法的关系，会用最大公因数约分，用最小公倍数通分比较大小。",
+      "keyFormulasOrWords": ["a ÷ b = a/b (b≠0)", "分子分母同乘或同除以非0数，大小不变", "最简分数：分子分母只有公因数1"]
+    },
+    {
+      "id": "math-u6-composite",
+      "order": 6,
+      "title": "第六单元 · 组合图形的面积",
+      "subtitle": "分割法、添补法与公顷换算",
+      "summary": "将复杂图形拆成熟悉的基本图形（分割法或添补法），掌握 1 公顷 = 10000 平方米。",
+      "keyFormulasOrWords": ["1 公顷 = 10000 m²", "1 km² = 100 公顷 = 1000000 m²", "分割相加 / 添补相减"]
+    },
+    {
+      "id": "math-u7-probability",
+      "order": 7,
+      "title": "第七单元 · 可能性",
+      "subtitle": "公平游戏与可能性大小",
+      "summary": "数量越多可能性越大；只有双方获胜可能性相等时，游戏规则才公平。",
+      "keyFormulasOrWords": ["等可能性 = 公平规则", "数量占比越大，摸到的可能性越大"]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc-prof-lyra",
+      "name": "星算导师 Lyra",
+      "title": "小数与因数讲师",
+      "spriteKey": "npc-mage",
+      "position": { "x": 3, "y": 6 },
+      "unitId": "math-u1-decimal",
+      "greeting": "欢迎来到星辰魔法学院，Luna！先和我一起点亮「小数除法」与「倍数因数」的星光吧！",
+      "lesson": {
+        "title": "微课堂：小数除法 & 倍数因数秘诀",
+        "points": [
+          "✨ 小数除法：把除数变成整数！如 4.8 ÷ 0.6 = 48 ÷ 6 = 8",
+          "✨ 3 的倍数密码：把各个数位上的数字相加，和是 3 的倍数即可！",
+          "✨ 特别注意：2 是最小的质数，1 既不是质数也不是合数。"
+        ],
+        "speechText": "小数除法先把除数转化成整数，再按整数除法计算。",
+        "speechLang": "zh-CN"
+      },
+      "questionIds": ["math-q1", "math-q2", "math-q3"]
+    },
+    {
+      "id": "npc-fairy-iris",
+      "name": "几何精灵 Iris",
+      "title": "图形与对称导师",
+      "spriteKey": "npc-fairy",
+      "position": { "x": 7, "y": 3 },
+      "unitId": "math-u4-polygon",
+      "greeting": "秘境里的魔法阵都是几何图形哦！记住面积公式和对称规律，就能解开机关！",
+      "lesson": {
+        "title": "微课堂：多边形面积与轴对称",
+        "points": [
+          "📐 平行四边形面积 = 底 × 高（注意底和高必须互相垂直！）",
+          "🔺 三角形面积 = 底 × 高 ÷ 2（千万别忘记除以 2！）",
+          "🪞 梯形面积 = (上底 + 下底) × 高 ÷ 2；长方形有 2 条对称轴，正方形有 4 条。"
+        ],
+        "speechText": "三角形面积等于底乘高除以2，梯形面积等于上底加下底的和乘高除以2。",
+        "speechLang": "zh-CN"
+      },
+      "questionIds": ["math-q4", "math-q5", "math-q6"]
+    },
+    {
+      "id": "npc-keeper-aurora",
+      "name": "秘境守望者 Aurora",
+      "title": "分数与面积大师",
+      "spriteKey": "npc-scholar",
+      "position": { "x": 11, "y": 5 },
+      "unitId": "math-u5-fraction",
+      "greeting": "魔药调配离不开「分数」和「公顷换算」的精准控制，让我来考考你！",
+      "lesson": {
+        "title": "微课堂：分数的意义与面积单位",
+        "points": [
+          "🧪 分数基本性质：分子和分母同时乘或除以相同的非零数，分数大小不变。",
+          "🌿 约分要除到分子、分母只有公因数 1 为止（最简分数）。",
+          "🗺️ 土地面积：1 公顷 = 10000 平方米，1 平方千米 = 100 公顷。"
+        ],
+        "speechText": "分数的分子和分母同时乘或除以同一个不为零的数，分数的大小不变。",
+        "speechLang": "zh-CN"
+      },
+      "questionIds": ["math-q7", "math-q8", "math-q9"]
+    },
+    {
+      "id": "npc-dean-celeste",
+      "name": "星象院长 Celeste",
+      "title": "综合试炼导师",
+      "spriteKey": "npc-elder",
+      "position": { "x": 7, "y": 9 },
+      "unitId": "math-u7-probability",
+      "greeting": "你已经掌握了核心知识！来学习「组合图形」与「可能性」，完成学院进阶试炼吧！",
+      "lesson": {
+        "title": "微课堂：组合图形与公平游戏",
+        "points": [
+          "🧩 组合图形面积：把复杂图形「分割」成几个基本图形相加，或「添补」成大图形再减去空白。",
+          "🎲 可能性判断：盒子里哪种颜色球数量多，摸到它的可能性就大；数量相同才公平！"
+        ],
+        "speechText": "判断游戏规则是否公平，就看双方获胜的可能性是否相等。",
+        "speechLang": "zh-CN"
+      },
+      "questionIds": ["math-q10", "math-q11"]
+    }
+  ],
+  "chests": [
+    {
+      "id": "math-chest-1",
+      "name": "星辉几何宝箱",
+      "position": { "x": 2, "y": 2 },
+      "unitId": "math-u2-symmetry",
+      "questionId": "math-q12",
+      "bonusGold": 40,
+      "rewardItem": {
+        "id": "prism-compass",
+        "name": "棱镜圆规",
+        "icon": "🧭",
+        "description": "可以精准画出对称轴与平移轨迹的魔法圆规。",
+        "rarity": "rare"
+      }
+    },
+    {
+      "id": "math-chest-2",
+      "name": "晶石分数宝箱",
+      "position": { "x": 13, "y": 2 },
+      "unitId": "math-u5-fraction",
+      "questionId": "math-q13",
+      "bonusGold": 50,
+      "rewardItem": {
+        "id": "crystal-hourglass",
+        "name": "星辰沙漏",
+        "icon": "⏳",
+        "description": "装满二分之一星沙与二分之一月尘的治愈法宝。",
+        "rarity": "rare"
+      }
+    },
+    {
+      "id": "math-chest-3",
+      "name": "秘境公顷宝箱",
+      "position": { "x": 13, "y": 9 },
+      "unitId": "math-u6-composite",
+      "questionId": "math-q14",
+      "bonusGold": 65,
+      "rewardItem": {
+        "id": "starlight-tiara",
+        "name": "星辰智慧王冠",
+        "icon": "👑",
+        "description": "五年级上册核心试炼的荣耀象征，闪耀数学智慧之光！",
+        "rarity": "epic"
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "math-mon-1",
+      "name": "小数点迷雾史莱姆",
+      "spriteKey": "monster-slime",
+      "position": { "x": 5, "y": 4 },
+      "unitId": "math-u1-decimal",
+      "intro": "咕噜噜～我把小数点藏起来啦！算对商才能通过星光桥！",
+      "questionIds": ["math-q1", "math-q3"],
+      "rewardExp": 50,
+      "rewardGold": 35,
+      "rewardItem": {
+        "id": "moon-gem",
+        "name": "月光晶石",
+        "icon": "💎",
+        "description": "从史莱姆身上净化的纯净宝石，蕴含倍数之力。",
+        "rarity": "common"
+      }
+    },
+    {
+      "id": "math-mon-2",
+      "name": "迷宫菱形幽灵",
+      "spriteKey": "monster-phantom",
+      "position": { "x": 10, "y": 4 },
+      "unitId": "math-u4-polygon",
+      "intro": "想要通过几何回廊，先算出我的三角形和梯形护盾面积！",
+      "questionIds": ["math-q5", "math-q6"],
+      "rewardExp": 60,
+      "rewardGold": 45,
+      "rewardItem": {
+        "id": "aurora-cloak",
+        "name": "极光羽衣",
+        "icon": "🦋",
+        "description": "轻盈如风的魔法斗篷，由对称图形织成。",
+        "rarity": "epic"
+      }
+    },
+    {
+      "id": "math-mon-3",
+      "name": "暗影概率魔偶",
+      "spriteKey": "monster-golem",
+      "position": { "x": 8, "y": 1 },
+      "unitId": "math-u7-probability",
+      "intro": "哼！分不清分数大小和游戏公平性，可别想拿到秘境星徽！",
+      "questionIds": ["math-q8", "math-q11"],
+      "rewardExp": 75,
+      "rewardGold": 65,
+      "rewardItem": {
+        "id": "celestial-bell",
+        "name": "精灵星铃",
+        "icon": "🔔",
+        "description": "摇动它会发出清脆的数学和弦，召唤幸运微风。",
+        "rarity": "epic"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "math-q1",
+      "unitId": "math-u1-decimal",
+      "type": "input",
+      "prompt": "【小数除法】星辰糖果每盒售价 1.5 元，Luna 带了 12 元，最多可以买几盒？",
+      "hint": "提示：12 ÷ 1.5 = 120 ÷ 15",
+      "acceptableAnswers": ["8", "8盒"],
+      "placeholder": "请输入整数结果",
+      "explanation": "把除数和被除数同时扩大 10 倍：12 ÷ 1.5 = 120 ÷ 15 = 8（盒）。",
+      "rewardExp": 30,
+      "rewardGold": 20
+    },
+    {
+      "id": "math-q2",
+      "unitId": "math-u1-decimal",
+      "type": "choice",
+      "prompt": "【小数除法】下列算式中，商大于 1 的是哪一个？",
+      "hint": "提示：当被除数大于除数（均大于0）时，商大于 1。",
+      "options": ["3.6 ÷ 4.5", "0.84 ÷ 1.2", "5.4 ÷ 0.9", "2.1 ÷ 3"],
+      "correctIndex": 2,
+      "explanation": "5.4 ÷ 0.9 = 6 > 1；其余三个算式的被除数都小于除数，商都小于 1。",
+      "rewardExp": 25,
+      "rewardGold": 15
+    },
+    {
+      "id": "math-q3",
+      "unitId": "math-u3-factors",
+      "type": "choice",
+      "prompt": "【倍数与因数】三位数 4□2 既是 2 的倍数，又是 3 的倍数，□ 里最小可以填几？",
+      "hint": "提示：4 + □ + 2 的和必须是 3 的倍数，从 0 开始试！",
+      "options": ["0", "1", "2", "3"],
+      "correctIndex": 0,
+      "explanation": "个位是 2 已经是 2 的倍数；4 + 0 + 2 = 6，6 是 3 的倍数，所以 □ 里最小填 0（即 402）。",
+      "rewardExp": 30,
+      "rewardGold": 20
+    },
+    {
+      "id": "math-q4",
+      "unitId": "math-u3-factors",
+      "type": "match",
+      "prompt": "【倍数与因数】魔法数字分类配对：把下面的数和它的数学身份连起来！",
+      "pairs": [
+        { "left": "2", "right": "最小的质数" },
+        { "left": "4", "right": "最小的合数" },
+        { "left": "1", "right": "既不是质数也不是合数" },
+        { "left": "15", "right": "既是3又是5的倍数" }
+      ],
+      "explanation": "2 是唯一的偶质数也是最小质数；4 是最小合数；1 既不是质数也不是合数；15 = 3 × 5。",
+      "rewardExp": 40,
+      "rewardGold": 25
+    },
+    {
+      "id": "math-q5",
+      "unitId": "math-u4-polygon",
+      "type": "input",
+      "prompt": "【多边形面积】一块三角形魔法花坛，底是 12 米，高是 5 米，它的面积是多少平方米？",
+      "hint": "提示：S = 底 × 高 ÷ 2，别忘了除以 2！",
+      "acceptableAnswers": ["30", "30平方米", "30m2"],
+      "placeholder": "输入面积数字",
+      "explanation": "三角形面积 = 12 × 5 ÷ 2 = 60 ÷ 2 = 30（平方米）。",
+      "rewardExp": 35,
+      "rewardGold": 25
+    },
+    {
+      "id": "math-q6",
+      "unitId": "math-u4-polygon",
+      "type": "input",
+      "prompt": "【多边形面积】一个梯形星光阵，上底 4 cm，下底 8 cm，高 5 cm，面积是多少 cm²？",
+      "hint": "提示：S = (上底 + 下底) × 高 ÷ 2",
+      "acceptableAnswers": ["30", "30cm2"],
+      "placeholder": "输入面积数字",
+      "explanation": "梯形面积 = (4 + 8) × 5 ÷ 2 = 12 × 5 ÷ 2 = 30（cm²）。",
+      "rewardExp": 35,
+      "rewardGold": 25
+    },
+    {
+      "id": "math-q7",
+      "unitId": "math-u5-fraction",
+      "type": "choice",
+      "prompt": "【分数的意义】把 3/4 的分子加上 6，要使分数的大小不变，分母应该怎么变化？",
+      "hint": "提示：分子 3 变成 3 + 6 = 9，相当于乘了 3！",
+      "options": ["加上 6", "乘 3（变成 12）", "乘 2（变成 8）", "不变"],
+      "correctIndex": 1,
+      "explanation": "分子 3 + 6 = 9，即 3 × 3；根据分数基本性质，分母 4 也要乘 3 变成 12（即加上 8）。",
+      "rewardExp": 35,
+      "rewardGold": 20
+    },
+    {
+      "id": "math-q8",
+      "unitId": "math-u5-fraction",
+      "type": "choice",
+      "prompt": "【分数的意义】18 和 24 的最大公因数是多少？",
+      "hint": "提示：找出同时能整除 18 和 24 的最大整数。",
+      "options": ["3", "6", "9", "12"],
+      "correctIndex": 1,
+      "explanation": "18 的因数有 1,2,3,6,9,18；24 的因数有 1,2,3,4,6,8,12,24。最大公因数是 6。",
+      "rewardExp": 30,
+      "rewardGold": 20
+    },
+    {
+      "id": "math-q9",
+      "unitId": "math-u6-composite",
+      "type": "input",
+      "prompt": "【组合图形与公顷】学院草坪占地 3.5 公顷，合多少平方米？",
+      "hint": "提示：1 公顷 = 10000 平方米，小数点向右移动 4 位！",
+      "acceptableAnswers": ["35000", "35000平方米"],
+      "placeholder": "输入平方米数",
+      "explanation": "1 公顷 = 10000 平方米，3.5 × 10000 = 35000（平方米）。",
+      "rewardExp": 35,
+      "rewardGold": 25
+    },
+    {
+      "id": "math-q10",
+      "unitId": "math-u6-composite",
+      "type": "input",
+      "prompt": "【组合图形的面积】一个边长 10 米的正方形花园，四个角各减去一个直角边为 2 米的等腰直角三角形，剩下草坪面积是多少平方米？",
+      "hint": "提示：用「添补相减」法：大正方形面积 - 4 个小三角形面积。",
+      "acceptableAnswers": ["92", "92平方米"],
+      "placeholder": "输入剩余面积",
+      "explanation": "大正方形面积 = 10 × 10 = 100；4 个三角形面积 = 4 × (2 × 2 ÷ 2) = 8；剩下 100 - 8 = 92（平方米）。",
+      "rewardExp": 45,
+      "rewardGold": 30
+    },
+    {
+      "id": "math-q11",
+      "unitId": "math-u7-probability",
+      "type": "choice",
+      "prompt": "【可能性】魔法袋里有 5 个红球、3 个黄球和 2 个蓝球，任意摸 1 个球，以下说法正确的是？",
+      "options": [
+        "一定能摸到红球",
+        "摸到红球的可能性最大",
+        "不可能摸到蓝球",
+        "摸到黄球和蓝球的可能性一样大"
+      ],
+      "correctIndex": 1,
+      "explanation": "红球数量最多（5 个），因此摸到红球的可能性最大；但三种球都有，所以都有可能摸到。",
+      "rewardExp": 30,
+      "rewardGold": 20
+    },
+    {
+      "id": "math-q12",
+      "unitId": "math-u2-symmetry",
+      "type": "match",
+      "prompt": "【轴对称与平移】把平面图形与它拥有的对称轴条数配对起来！",
+      "pairs": [
+        { "left": "正方形", "right": "4 条对称轴" },
+        { "left": "长方形", "right": "2 条对称轴" },
+        { "left": "等边三角形", "right": "3 条对称轴" },
+        { "left": "圆", "right": "无数条对称轴" }
+      ],
+      "explanation": "长方形 2 条、等边三角形 3 条、正方形 4 条、圆有无数条对称轴（平行四边形不是轴对称图形）。",
+      "rewardExp": 40,
+      "rewardGold": 30
+    },
+    {
+      "id": "math-q13",
+      "unitId": "math-u5-fraction",
+      "type": "choice",
+      "prompt": "【分数的意义】把 12/18 化成最简分数是？",
+      "hint": "提示：分子分母同时除以 12 和 18 的最大公因数 6。",
+      "options": ["6/9", "4/6", "2/3", "3/4"],
+      "correctIndex": 2,
+      "explanation": "12 和 18 的最大公因数是 6，分子分母同时除以 6 得到 2/3。",
+      "rewardExp": 35,
+      "rewardGold": 25
+    },
+    {
+      "id": "math-q14",
+      "unitId": "math-u4-polygon",
+      "type": "choice",
+      "prompt": "【多边形面积】一个平行四边形和一个三角形等底等高，如果平行四边形面积是 24 cm²，三角形面积是？",
+      "hint": "提示：等底等高时，三角形面积是平行四边形面积的一半。",
+      "options": ["48 cm²", "24 cm²", "12 cm²", "6 cm²"],
+      "correctIndex": 2,
+      "explanation": "等底等高的三角形面积 = 平行四边形面积 ÷ 2 = 24 ÷ 2 = 12（cm²）。",
+      "rewardExp": 40,
+      "rewardGold": 30
+    }
+  ]
+}
