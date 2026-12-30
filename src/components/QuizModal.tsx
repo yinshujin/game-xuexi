@@ -11,7 +11,9 @@ interface QuizModalProps {
   isReviewMode?: boolean;
   bonusGold?: number;
   bonusExp?: number;
+  bonusCrystals?: number;
   rewardItem?: RewardItem;
+  unlockedWardrobeNames?: string[];
   theme: 'playerA' | 'playerB';
   onQuestionResult: (question: Question, isCorrect: boolean) => void;
   onCompleteEncounter: (allCorrect: boolean, correctCount: number) => void;
@@ -25,7 +27,9 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   isReviewMode = false,
   bonusGold = 0,
   bonusExp = 0,
+  bonusCrystals = 15,
   rewardItem,
+  unlockedWardrobeNames = [],
   theme,
   onQuestionResult,
   onCompleteEncounter,
@@ -42,8 +46,8 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   const [finished, setFinished] = useState(false);
 
   const currentQuestion = questions[currentIndex];
+  const isBoy = theme === 'playerA';
 
-  // Deterministically shuffle right-hand items for match questions per question id
   const shuffledRightOptions = useMemo(() => {
     if (!currentQuestion?.pairs) return [];
     const rights = currentQuestion.pairs.map((p) => p.right);
@@ -122,7 +126,6 @@ export const QuizModal: React.FC<QuizModalProps> = ({
     soundManager.playClick();
     setMatchedPairs((prev) => {
       const next = { ...prev };
-      // Ensure 1-to-1 mapping
       Object.keys(next).forEach((k) => {
         if (next[k] === rightText) delete next[k];
       });
@@ -136,26 +139,36 @@ export const QuizModal: React.FC<QuizModalProps> = ({
     const allCorrect = correctCount === questions.length;
     return (
       <div className="modal-backdrop">
-        <div className={`modal-card quiz-card ${theme === 'playerA' ? 'modal-boy' : 'modal-girl'}`}>
+        <div className={`modal-card quiz-card ${isBoy ? 'modal-boy' : 'modal-girl'}`}>
           <div className="summary-screen">
             <div className="summary-icon">{allCorrect ? '🏆' : '🌟'}</div>
             <h2>{allCorrect ? '完美通关！' : '挑战完成！'}</h2>
             <p className="summary-score">
               本次答对 {correctCount} / {questions.length} 题
             </p>
-            {allCorrect && (bonusExp > 0 || bonusGold > 0 || rewardItem) ? (
+            {allCorrect && (bonusExp > 0 || bonusGold > 0 || bonusCrystals > 0 || rewardItem) ? (
               <div className="reward-showcase">
                 <h4>
-                  <Sparkles size={16} /> 通关奖励已放入背包！
+                  <Sparkles size={16} /> 成长资源已入账！
                 </h4>
                 <div className="reward-chips">
                   {bonusExp > 0 && <span className="reward-chip">+{bonusExp} 经验值</span>}
-                  {bonusGold > 0 && <span className="reward-chip">+{bonusGold} 金币</span>}
+                  {bonusGold > 0 && <span className="reward-chip">+{bonusGold} 🪙 金币</span>}
+                  {bonusCrystals > 0 && (
+                    <span className="reward-chip">
+                      +{bonusCrystals} {isBoy ? '💠 能量晶石' : '🎀 星愿丝缎'}
+                    </span>
+                  )}
                   {rewardItem && (
                     <span className="reward-chip reward-item-chip">
                       {rewardItem.icon} {rewardItem.name}
                     </span>
                   )}
+                  {unlockedWardrobeNames.map((wName) => (
+                    <span key={wName} className="reward-chip reward-item-chip">
+                      👗 解锁装扮：{wName}
+                    </span>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -163,13 +176,13 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 {allCorrect
                   ? isReviewMode
                     ? '太棒了！错题已成功巩固！'
-                    : '继续在地图上探索更多 NPC 和宝箱吧！'
-                  : '答错的题目已自动收入「错题本」，地图中央也会出现复习小怪帮助你巩固哦！'}
+                    : '继续探索地图或去强化装备/换装吧！'
+                  : '答错的题目已收入「错题本」，再次答对就能拿全额奖励！'}
               </p>
             )}
             <button
               type="button"
-              className={`primary-btn ${theme === 'playerA' ? 'btn-boy' : 'btn-girl'}`}
+              className={`primary-btn ${isBoy ? 'btn-boy' : 'btn-girl'}`}
               onClick={() => {
                 soundManager.playClick();
                 onClose();
@@ -185,7 +198,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
 
   return (
     <div className="modal-backdrop">
-      <div className={`modal-card quiz-card ${theme === 'playerA' ? 'modal-boy' : 'modal-girl'}`}>
+      <div className={`modal-card quiz-card ${isBoy ? 'modal-boy' : 'modal-girl'}`}>
         <div className="quiz-top-bar">
           <div>
             <span className="quiz-tag">
@@ -244,7 +257,6 @@ export const QuizModal: React.FC<QuizModalProps> = ({
           )}
         </div>
 
-        {/* Question Body by Type */}
         {currentQuestion.type === 'choice' && currentQuestion.options && (
           <div className="choice-grid">
             {currentQuestion.options.map((opt, idx) => {
@@ -351,7 +363,6 @@ export const QuizModal: React.FC<QuizModalProps> = ({
           </div>
         )}
 
-        {/* Feedback Banner */}
         {submittedResult !== null && (
           <div className={`feedback-box ${submittedResult === 'correct' ? 'fb-ok' : 'fb-err'}`}>
             <div className="fb-title">
@@ -359,7 +370,8 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 <>
                   <CheckCircle2 size={20} />
                   <span>
-                    回答正确！+{currentQuestion.rewardExp} 经验，+{currentQuestion.rewardGold} 金币
+                    回答正确！+{currentQuestion.rewardExp} 经验，+{currentQuestion.rewardGold} 金币，+12{' '}
+                    {isBoy ? '💠能量晶石' : '🎀星愿丝缎'}
                   </span>
                 </>
               ) : (
@@ -378,7 +390,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
             <button
               type="button"
               disabled={!canSubmit()}
-              className={`primary-btn full-width ${theme === 'playerA' ? 'btn-boy' : 'btn-girl'}`}
+              className={`primary-btn full-width ${isBoy ? 'btn-boy' : 'btn-girl'}`}
               onClick={handleSubmit}
             >
               提交答案
@@ -386,7 +398,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
           ) : (
             <button
               type="button"
-              className={`primary-btn full-width ${theme === 'playerA' ? 'btn-boy' : 'btn-girl'}`}
+              className={`primary-btn full-width ${isBoy ? 'btn-boy' : 'btn-girl'}`}
               onClick={handleNext}
             >
               {currentIndex + 1 < questions.length ? '下一题 →' : '查看挑战总结 →'}

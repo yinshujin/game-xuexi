@@ -6,3 +6,9 @@ android/app/build/
 android/.gradle/
 android/local.properties
 android/captures/
+
+# Tencent Cloud EdgeOne
+.env
+.edgeone/*
+.tef_dist/*
+  

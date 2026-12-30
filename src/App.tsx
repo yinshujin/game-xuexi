@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCurriculum } from './data/curricula';
+import { createDefaultBoyUpgrades, getBoyCombatMetrics } from './data/progressionData';
 import { PhaserGame, PhaserGameHandle } from './game/PhaserGame';
 import { NearbyTarget } from './game/WorldScene';
+import { BoyArmoryModal } from './components/BoyArmoryModal';
 import { DialogueModal } from './components/DialogueModal';
 import { GameHUD } from './components/GameHUD';
-import { InventoryModal } from './components/InventoryModal';
+import { GirlWardrobeModal } from './components/GirlWardrobeModal';
 import { MistakeBookModal } from './components/MistakeBookModal';
 import { ProfileSelectScreen } from './components/ProfileSelectScreen';
 import { QuizModal } from './components/QuizModal';
@@ -19,10 +21,20 @@ import {
   persistSave,
   recordQuestionOutcome,
   resetPlayerSave,
-  saveSettings
+  saveSettings,
+  unlockOrEquipWardrobeItem,
+  unlockOrEquipWeaponEffect,
+  upgradeBoyStat
 } from './services/storage';
 import { ttsManager } from './services/tts';
-import { ActiveEncounter, PlayerId, PlayerSaveData, Question, RewardItem } from './types/game';
+import {
+  ActiveEncounter,
+  PlayerId,
+  PlayerSaveData,
+  Question,
+  RewardItem,
+  WeaponEffectId
+} from './types/game';
 
 interface QuizSessionState {
   title: string;
@@ -31,7 +43,9 @@ interface QuizSessionState {
   isReviewMode: boolean;
   bonusExp: number;
   bonusGold: number;
+  bonusCrystals: number;
   rewardItem?: RewardItem;
+  unlockedWardrobeNames?: string[];
   sourceEncounter: ActiveEncounter;
 }
 
@@ -47,18 +61,16 @@ export const App: React.FC = () => {
   const [dialogueNpc, setDialogueNpc] = useState<Extract<ActiveEncounter, { kind: 'npc' }>['npc'] | null>(null);
   const [quizSession, setQuizSession] = useState<QuizSessionState | null>(null);
   const [showMistakeBook, setShowMistakeBook] = useState(false);
-  const [showInventory, setShowInventory] = useState(false);
+  const [showProgression, setShowProgression] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const phaserRef = useRef<PhaserGameHandle | null>(null);
 
-  // Sync audio & TTS settings
   useEffect(() => {
     soundManager.setMuted(settings.muted);
     ttsManager.setEnabled(settings.ttsEnabled && !settings.muted);
   }, [settings]);
 
-  // Hydrate saves from IndexedDB if newer
   useEffect(() => {
     let mounted = true;
     Promise.all([loadSaveHydrated('playerA'), loadSaveHydrated('playerB')]).then(([a, b]) => {
@@ -116,6 +128,7 @@ export const App: React.FC = () => {
           isReviewMode: false,
           bonusExp: 20,
           bonusGold: 15,
+          bonusCrystals: 18,
           sourceEncounter: encounter
         });
       } else if (encounter.kind === 'chest') {
@@ -127,8 +140,9 @@ export const App: React.FC = () => {
           subtitle: alreadyOpened ? '宝箱已开启过，再温习一次谜题吧！' : '答对谜题即可开启宝箱！',
           questions: [q],
           isReviewMode: false,
-          bonusExp: alreadyOpened ? 5 : 20,
-          bonusGold: alreadyOpened ? 5 : encounter.chest.bonusGold,
+          bonusExp: alreadyOpened ? 8 : 24,
+          bonusGold: alreadyOpened ? 8 : encounter.chest.bonusGold,
+          bonusCrystals: alreadyOpened ? 8 : 28,
           rewardItem: alreadyOpened ? undefined : encounter.chest.rewardItem,
           sourceEncounter: encounter
         });
@@ -143,7 +157,8 @@ export const App: React.FC = () => {
           questions: qs,
           isReviewMode: false,
           bonusExp: alreadyDefeated ? 15 : encounter.monster.rewardExp,
-          bonusGold: alreadyDefeated ? 10 : encounter.monster.rewardGold,
+          bonusGold: alreadyDefeated ? 12 : encounter.monster.rewardGold,
+          bonusCrystals: alreadyDefeated ? 10 : 32,
           rewardItem: alreadyDefeated ? undefined : encounter.monster.rewardItem,
           sourceEncounter: encounter
         });
@@ -154,11 +169,12 @@ export const App: React.FC = () => {
         if (qs.length === 0) return;
         setQuizSession({
           title: '📖 错题复习试炼',
-          subtitle: '连续答对即可击败复习小怪，彻底掌握知识点！',
+          subtitle: '连续答对即可掌握知识点，并赢取双倍资源！',
           questions: qs,
           isReviewMode: true,
           bonusExp: 35,
-          bonusGold: 25,
+          bonusGold: 30,
+          bonusCrystals: 35,
           sourceEncounter: encounter
         });
       }
@@ -189,7 +205,7 @@ export const App: React.FC = () => {
           quizSession.isReviewMode
         );
         if (isCorrect) {
-          const res = applyRewardsToSave(next, question.rewardExp, question.rewardGold);
+          const res = applyRewardsToSave(next, question.rewardExp, question.rewardGold, undefined, 12);
           next = res.updated;
           if (res.leveledUp) {
             soundManager.playLevelUp();
@@ -205,7 +221,8 @@ export const App: React.FC = () => {
   const handleCompleteEncounter = useCallback(
     (allCorrect: boolean) => {
       if (!quizSession) return;
-      const { sourceEncounter, bonusExp, bonusGold, rewardItem } = quizSession;
+      const { sourceEncounter, bonusExp, bonusGold, bonusCrystals, rewardItem } = quizSession;
+      let unlockedNames: string[] = [];
 
       updateCurrentSave((prev) => {
         let next = { ...prev };
@@ -225,17 +242,57 @@ export const App: React.FC = () => {
         }
 
         if (allCorrect) {
-          const res = applyRewardsToSave(next, bonusExp, bonusGold, rewardItem);
+          const res = applyRewardsToSave(next, bonusExp, bonusGold, rewardItem, bonusCrystals);
           next = res.updated;
+          unlockedNames = res.unlockedWardrobeNames;
           if (res.leveledUp) {
             soundManager.playLevelUp();
             showToast(`🎉 太厉害了！升到 Lv.${next.level}！`);
+          } else if (unlockedNames.length > 0) {
+            showToast(`👗 解锁新装扮「${unlockedNames.join('、')}」，快去魔法衣橱看看！`);
           }
         }
         return next;
       });
+
+      if (unlockedNames.length > 0) {
+        setQuizSession((prev) => (prev ? { ...prev, unlockedWardrobeNames: unlockedNames } : null));
+      }
     },
     [quizSession, showToast, updateCurrentSave]
+  );
+
+  const handlePlayerDamaged = useCallback(
+    (amount: number) => {
+      updateCurrentSave((prev) => {
+        const nextHp = prev.hp - amount;
+        if (nextHp <= 0) {
+          const metrics = getBoyCombatMetrics(prev.boyUpgrades || createDefaultBoyUpgrades());
+          showToast('💫 生命耗尽！探险队救护车把你送回安全营地并补满能量！');
+          return {
+            ...prev,
+            hp: Math.max(prev.maxHp, metrics.maxHp),
+            lastPosition: { x: 4, y: 8 }
+          };
+        }
+        return { ...prev, hp: nextHp };
+      });
+    },
+    [showToast, updateCurrentSave]
+  );
+
+  const handleCollectCombatLoot = useCallback(
+    (crystals: number, gold: number, exp: number, label: string) => {
+      updateCurrentSave((prev) => {
+        const res = applyRewardsToSave(prev, exp, gold, undefined, crystals);
+        if (res.leveledUp) {
+          soundManager.playLevelUp();
+          showToast(`🎉 击败 ${label} 升级到 Lv.${res.updated.level}！`);
+        }
+        return res.updated;
+      });
+    },
+    [showToast, updateCurrentSave]
   );
 
   const handlePositionSave = useCallback(
@@ -260,26 +317,29 @@ export const App: React.FC = () => {
 
   if (!activePlayerId || !activeCurriculum || !activeSave) {
     return (
-      <ProfileSelectScreen
-        saves={saves}
-        onSelectPlayer={(pid) => {
-          setNearbyTarget(null);
-          setDialogueNpc(null);
-          setQuizSession(null);
-          setShowMistakeBook(false);
-          setShowInventory(false);
-          setActivePlayerId(pid);
-        }}
-        onResetPlayer={(pid) => {
-          const fresh = resetPlayerSave(pid);
-          setSaves((prev) => ({ ...prev, [pid]: fresh }));
-          showToast('存档已重置为初始冒险状态！');
-        }}
-      />
+      <>
+        <ProfileSelectScreen
+          saves={saves}
+          onSelectPlayer={(pid) => {
+            setNearbyTarget(null);
+            setDialogueNpc(null);
+            setQuizSession(null);
+            setShowMistakeBook(false);
+            setShowProgression(false);
+            setActivePlayerId(pid);
+          }}
+          onResetPlayer={(pid) => {
+            const fresh = resetPlayerSave(pid);
+            setSaves((prev) => ({ ...prev, [pid]: fresh }));
+            showToast('存档已重置为初始冒险状态！');
+          }}
+        />
+        {toastMsg && <div className="floating-toast">{toastMsg}</div>}
+      </>
     );
   }
 
-  const anyModalOpen = Boolean(dialogueNpc || quizSession || showMistakeBook || showInventory);
+  const anyModalOpen = Boolean(dialogueNpc || quizSession || showMistakeBook || showProgression);
 
   return (
     <div className="game-shell">
@@ -290,7 +350,7 @@ export const App: React.FC = () => {
         muted={settings.muted}
         onToggleMute={handleToggleMute}
         onOpenMistakeBook={() => setShowMistakeBook(true)}
-        onOpenInventory={() => setShowInventory(true)}
+        onOpenProgression={() => setShowProgression(true)}
         onSwitchUser={() => {
           ttsManager.stop();
           setActivePlayerId(null);
@@ -307,6 +367,8 @@ export const App: React.FC = () => {
           onNearbyTargetChange={setNearbyTarget}
           onTriggerEncounter={handleTriggerEncounter}
           onPositionSave={handlePositionSave}
+          onPlayerDamaged={handlePlayerDamaged}
+          onCollectCombatLoot={handleCollectCombatLoot}
         />
 
         <VirtualControls
@@ -315,12 +377,14 @@ export const App: React.FC = () => {
           theme={activeCurriculum.worldId}
           onMoveVector={(x, y) => phaserRef.current?.setJoystickVector(x, y)}
           onInteract={() => phaserRef.current?.triggerNearbyInteraction()}
+          onFiringChange={(held) => phaserRef.current?.setFiringHeld(held)}
           onQuickReview={() =>
             openQuizForEncounter({
               kind: 'review-monster',
               mistakeQuestionIds: activeMistakeIds
             })
           }
+          onOpenProgression={() => setShowProgression(true)}
         />
 
         {toastMsg && <div className="floating-toast">{toastMsg}</div>}
@@ -347,7 +411,9 @@ export const App: React.FC = () => {
           isReviewMode={quizSession.isReviewMode}
           bonusExp={quizSession.bonusExp}
           bonusGold={quizSession.bonusGold}
+          bonusCrystals={quizSession.bonusCrystals}
           rewardItem={quizSession.rewardItem}
+          unlockedWardrobeNames={quizSession.unlockedWardrobeNames}
           theme={activeCurriculum.worldId}
           onQuestionResult={handleQuestionResult}
           onCompleteEncounter={(allCorrect) => handleCompleteEncounter(allCorrect)}
@@ -367,14 +433,43 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showInventory && (
-        <InventoryModal
+      {showProgression && activeCurriculum.worldId === 'playerA' && (
+        <BoyArmoryModal
           curriculum={activeCurriculum}
           saveData={activeSave}
-          onEquipItem={(itemId) =>
-            updateCurrentSave((prev) => ({ ...prev, equippedItemId: itemId }))
-          }
-          onClose={() => setShowInventory(false)}
+          onUpgradeStat={(stat) => {
+            updateCurrentSave((prev) => {
+              const res = upgradeBoyStat(prev, stat);
+              if (res.ok) soundManager.playUpgrade();
+              showToast(res.message);
+              return res.updated;
+            });
+          }}
+          onUnlockOrEquipEffect={(effectId: WeaponEffectId) => {
+            updateCurrentSave((prev) => {
+              const res = unlockOrEquipWeaponEffect(prev, effectId);
+              if (res.ok) soundManager.playUpgrade();
+              showToast(res.message);
+              return res.updated;
+            });
+          }}
+          onClose={() => setShowProgression(false)}
+        />
+      )}
+
+      {showProgression && activeCurriculum.worldId === 'playerB' && (
+        <GirlWardrobeModal
+          curriculum={activeCurriculum}
+          saveData={activeSave}
+          onUnlockOrEquip={(itemId) => {
+            updateCurrentSave((prev) => {
+              const res = unlockOrEquipWardrobeItem(prev, itemId);
+              if (res.ok) soundManager.playEquipDress();
+              showToast(res.message);
+              return res.updated;
+            });
+          }}
+          onClose={() => setShowProgression(false)}
         />
       )}
     </div>

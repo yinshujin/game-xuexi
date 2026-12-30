@@ -11,6 +11,22 @@ interface DialogueModalProps {
   onClose: () => void;
 }
 
+function getNpcPortraitPath(spriteKey: string): string {
+  switch (spriteKey) {
+    case 'npc-knight':
+      return 'assets/kenney/chars/male_adv_talk.png';
+    case 'npc-ranger':
+      return 'assets/kenney/chars/male_per_talk.png';
+    case 'npc-scholar':
+    case 'npc-fairy':
+      return 'assets/kenney/chars/female_adv_talk.png';
+    case 'npc-mage':
+    case 'npc-elder':
+    default:
+      return 'assets/kenney/chars/female_per_talk.png';
+  }
+}
+
 export const DialogueModal: React.FC<DialogueModalProps> = ({
   npc,
   theme,
@@ -18,18 +34,24 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
   onClose
 }) => {
   const { lesson } = npc;
+  const isBoy = theme === 'playerA';
 
   return (
     <div className="modal-backdrop">
-      <div className={`modal-card dialogue-card ${theme === 'playerA' ? 'modal-boy' : 'modal-girl'}`}>
+      <div className={`modal-card dialogue-card ${isBoy ? 'modal-boy' : 'modal-girl'}`}>
         <button type="button" className="modal-close-btn" onClick={onClose} aria-label="关闭">
           <X size={20} />
         </button>
 
-        <div className="dialogue-header">
-          <div className="dialogue-badge">{npc.title}</div>
-          <h2>{npc.name}</h2>
-          <p className="dialogue-greeting">“{npc.greeting}”</p>
+        <div className="dialogue-hero-top">
+          <div className="dialogue-portrait-box">
+            <img src={getNpcPortraitPath(npc.spriteKey)} alt={npc.name} />
+          </div>
+          <div className="dialogue-header">
+            <div className="dialogue-badge">{npc.title}</div>
+            <h2>{npc.name}</h2>
+            <p className="dialogue-greeting">“{npc.greeting}”</p>
+          </div>
         </div>
 
         <div className="lesson-box">
@@ -58,6 +80,10 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
           </ul>
         </div>
 
+        <div className="lesson-bonus-note">
+          💡 完成随堂问答可获得 <strong>{isBoy ? '💠 能量晶石（强化武器与特效）' : '🎀 星愿丝缎（解锁新装扮）'}</strong> 奖励！
+        </div>
+
         <div className="modal-footer-actions">
           <button
             type="button"
@@ -72,7 +98,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
           </button>
           <button
             type="button"
-            className={`primary-btn ${theme === 'playerA' ? 'btn-boy' : 'btn-girl'}`}
+            className={`primary-btn ${isBoy ? 'btn-boy' : 'btn-girl'}`}
             onClick={() => {
               soundManager.playClick();
               ttsManager.stop();

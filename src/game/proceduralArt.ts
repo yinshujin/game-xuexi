@@ -1,240 +1,794 @@
 import Phaser from 'phaser';
+import { GirlWardrobeState } from '../types/game';
+import { buildGirlCharacterSvg, DollPose } from './girlDollSvg';
 
-type ThemeKind = 'dino-island' | 'star-academy';
+function createCanvasTexture(
+  scene: Phaser.Scene,
+  key: string,
+  w: number,
+  h: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): void {
+  if (scene.textures.exists(key)) return;
+  const tex = scene.textures.createCanvas(key, w, h);
+  if (!tex) return;
+  const ctx = tex.getContext();
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  draw(ctx, w, h);
+  ctx.restore();
+  tex.refresh();
+}
 
-function drawPixelRect(
-  g: Phaser.GameObjects.Graphics,
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  color: number,
-  alpha = 1
-): void {
-  g.fillStyle(color, alpha);
-  g.fillRect(x, y, w, h);
+  r: number
+) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
 }
 
-function generateTextureFromDrawer(
+function drawStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  spikes: number,
+  outerR: number,
+  innerR: number
+) {
+  let rot = (Math.PI / 2) * 3;
+  const step = Math.PI / spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+    rot += step;
+    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+    rot += step;
+  }
+  ctx.closePath();
+}
+
+function drawDinoMonster(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    body: string;
+    shade: string;
+    belly: string;
+    horn: string;
+    eye: string;
+    outline: string;
+    isTriceratops?: boolean;
+    isTrex?: boolean;
+  }
+) {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(72, 122, 44, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tail
+  ctx.fillStyle = opts.shade;
+  ctx.strokeStyle = opts.outline;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(36, 86);
+  ctx.quadraticCurveTo(10, 82, 12, 56);
+  ctx.quadraticCurveTo(22, 98, 44, 102);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Back spikes
+  if (!opts.isTriceratops) {
+    const spikePts = [
+      [42, 58],
+      [34, 72],
+      [30, 86]
+    ];
+    ctx.fillStyle = opts.horn;
+    spikePts.forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - 12, sy - 8);
+      ctx.lineTo(sx - 2, sy + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  // Legs
+  ctx.fillStyle = opts.shade;
+  drawRoundedRect(ctx, 44, 100, 18, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+  drawRoundedRect(ctx, 78, 100, 18, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Body
+  const bodyGrad = ctx.createRadialGradient(66, 78, 8, 72, 84, 42);
+  bodyGrad.addColorStop(0, opts.body);
+  bodyGrad.addColorStop(1, opts.shade);
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(70, 84, 34, 28, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Belly patch
+  ctx.fillStyle = opts.belly;
+  ctx.beginPath();
+  ctx.ellipse(74, 89, 20, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Triceratops Frill
+  if (opts.isTriceratops) {
+    ctx.fillStyle = opts.shade;
+    ctx.beginPath();
+    ctx.arc(62, 48, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = opts.horn;
+    ctx.beginPath();
+    ctx.arc(62, 48, 21, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Head
+  const headR = opts.isTrex ? 30 : 26;
+  ctx.fillStyle = opts.body;
+  ctx.beginPath();
+  ctx.ellipse(82, 48, headR + 4, headR, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Horns / Boss crown
+  if (opts.isTriceratops) {
+    ctx.fillStyle = opts.horn;
+    ctx.beginPath();
+    ctx.moveTo(96, 36);
+    ctx.lineTo(124, 20);
+    ctx.lineTo(104, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(104, 52);
+    ctx.lineTo(126, 46);
+    ctx.lineTo(104, 60);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (opts.isTrex) {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(68, 20);
+    ctx.lineTo(74, 6);
+    ctx.lineTo(82, 16);
+    ctx.lineTo(90, 4);
+    ctx.lineTo(96, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Expressive Eyes
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(76, 44, 7.5, 0, Math.PI * 2);
+  ctx.arc(96, 44, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = opts.eye;
+  ctx.beginPath();
+  ctx.arc(78, 44, 4.5, 0, Math.PI * 2);
+  ctx.arc(98, 44, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(76, 42, 1.8, 0, Math.PI * 2);
+  ctx.arc(96, 42, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Grin + tiny fangs
+  ctx.strokeStyle = opts.outline;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(88, 56, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(82, 66);
+  ctx.lineTo(85, 72);
+  ctx.lineTo(88, 66);
+  ctx.moveTo(93, 65);
+  ctx.lineTo(96, 71);
+  ctx.lineTo(99, 65);
+  ctx.fill();
+}
+
+export function ensureHighResVectorTextures(scene: Phaser.Scene): void {
+  // 1. Treasure Chests (HD Smooth Cartoon)
+  createCanvasTexture(scene, 'chest-closed', 128, 128, (ctx) => {
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(64, 106, 42, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Chest base
+    const woodGrad = ctx.createLinearGradient(20, 44, 108, 102);
+    woodGrad.addColorStop(0, '#d97706');
+    woodGrad.addColorStop(1, '#92400e');
+    ctx.fillStyle = woodGrad;
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 22, 54, 84, 48, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chest curved lid
+    const lidGrad = ctx.createLinearGradient(20, 26, 20, 62);
+    lidGrad.addColorStop(0, '#fbbf24');
+    lidGrad.addColorStop(1, '#b45309');
+    ctx.fillStyle = lidGrad;
+    drawRoundedRect(ctx, 20, 30, 88, 34, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold trim bands
+    ctx.fillStyle = '#fde047';
+    drawRoundedRect(ctx, 30, 30, 12, 72, 4);
+    ctx.fill();
+    ctx.stroke();
+    drawRoundedRect(ctx, 86, 30, 12, 72, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Center gold clasp
+    ctx.fillStyle = '#facc15';
+    drawRoundedRect(ctx, 54, 52, 20, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.arc(64, 63, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shine
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    drawRoundedRect(ctx, 28, 35, 72, 7, 3.5);
+    ctx.fill();
+  });
+
+  createCanvasTexture(scene, 'chest-open', 128, 128, (ctx) => {
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(64, 106, 42, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Open Lid behind
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 22, 20, 84, 34, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner glow
+    const glow = ctx.createRadialGradient(64, 54, 4, 64, 54, 40);
+    glow.addColorStop(0, '#fef08a');
+    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(64, 54, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gems inside
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(52, 54, 9, 0, Math.PI * 2);
+    ctx.arc(76, 54, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(64, 38);
+    ctx.lineTo(74, 52);
+    ctx.lineTo(64, 64);
+    ctx.lineTo(54, 52);
+    ctx.closePath();
+    ctx.fill();
+
+    // Chest lower box
+    ctx.fillStyle = '#b45309';
+    drawRoundedRect(ctx, 22, 56, 84, 46, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    drawRoundedRect(ctx, 30, 56, 12, 46, 4);
+    ctx.fill();
+    ctx.stroke();
+    drawRoundedRect(ctx, 86, 56, 12, 46, 4);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 2. Dinosaurs & Fantasy Monsters (144x144 Crisp Cartoon)
+  createCanvasTexture(scene, 'monster-dino', 144, 144, (ctx) =>
+    drawDinoMonster(ctx, {
+      body: '#4ade80',
+      shade: '#16a34a',
+      belly: '#dcfce7',
+      horn: '#facc15',
+      eye: '#052e16',
+      outline: '#064e3b'
+    })
+  );
+
+  createCanvasTexture(scene, 'monster-raptor-minion', 144, 144, (ctx) =>
+    drawDinoMonster(ctx, {
+      body: '#2dd4bf',
+      shade: '#0d9488',
+      belly: '#ccfbf1',
+      horn: '#fb923c',
+      eye: '#0f172a',
+      outline: '#134e4a'
+    })
+  );
+
+  createCanvasTexture(scene, 'monster-triceratops', 144, 144, (ctx) =>
+    drawDinoMonster(ctx, {
+      body: '#fb923c',
+      shade: '#ea580c',
+      belly: '#ffedd5',
+      horn: '#fef3c7',
+      eye: '#431407',
+      outline: '#7c2d12',
+      isTriceratops: true
+    })
+  );
+
+  createCanvasTexture(scene, 'monster-trex', 144, 144, (ctx) =>
+    drawDinoMonster(ctx, {
+      body: '#f43f5e',
+      shade: '#be123c',
+      belly: '#ffe4e6',
+      horn: '#fde047',
+      eye: '#0f172a',
+      outline: '#4c0519',
+      isTrex: true
+    })
+  );
+
+  // Cute Glossy Slime
+  createCanvasTexture(scene, 'monster-slime', 144, 144, (ctx) => {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(72, 118, 44, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const grad = ctx.createRadialGradient(58, 56, 8, 72, 78, 52);
+    grad.addColorStop(0, '#bae6fd');
+    grad.addColorStop(0.55, '#38bdf8');
+    grad.addColorStop(1, '#0284c7');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#075985';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(24, 92);
+    ctx.bezierCurveTo(22, 42, 54, 30, 72, 30);
+    ctx.bezierCurveTo(92, 30, 122, 42, 120, 92);
+    ctx.quadraticCurveTo(120, 116, 72, 116);
+    ctx.quadraticCurveTo(24, 116, 24, 92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gloss shine
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath();
+    ctx.ellipse(52, 50, 12, 6, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes & blush
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(54, 76, 6.5, 0, Math.PI * 2);
+    ctx.arc(90, 76, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(52, 74, 2.4, 0, Math.PI * 2);
+    ctx.arc(88, 74, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(42, 86, 7, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(102, 86, 7, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#0c4a6e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(72, 84, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+  });
+
+  // Geometric Diamond Phantom
+  createCanvasTexture(scene, 'monster-phantom', 144, 144, (ctx) => {
+    ctx.fillStyle = 'rgba(49, 46, 129, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(72, 122, 34, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(34, 24, 110, 114);
+    grad.addColorStop(0, '#e879f9');
+    grad.addColorStop(0.5, '#a855f7');
+    grad.addColorStop(1, '#581c87');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#3b0764';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(72, 20);
+    ctx.quadraticCurveTo(116, 48, 110, 94);
+    ctx.lineTo(94, 84);
+    ctx.lineTo(72, 108);
+    ctx.lineTo(50, 84);
+    ctx.lineTo(34, 94);
+    ctx.quadraticCurveTo(28, 48, 72, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Floating Diamond Crystal on forehead
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(72, 30);
+    ctx.lineTo(80, 42);
+    ctx.lineTo(72, 54);
+    ctx.lineTo(64, 42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing Eyes
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.ellipse(56, 68, 7, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(88, 68, 7, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Arcane Crystal Golem
+  createCanvasTexture(scene, 'monster-golem', 144, 144, (ctx) => {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(72, 122, 42, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#1e1b4b';
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    // Arms
+    ctx.fillStyle = '#6366f1';
+    drawRoundedRect(ctx, 18, 56, 22, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+    drawRoundedRect(ctx, 104, 56, 22, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Body
+    const gGrad = ctx.createLinearGradient(34, 24, 110, 114);
+    gGrad.addColorStop(0, '#818cf8');
+    gGrad.addColorStop(1, '#3730a3');
+    ctx.fillStyle = gGrad;
+    drawRoundedRect(ctx, 36, 28, 72, 82, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing crystal core
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(72, 68);
+    ctx.lineTo(86, 84);
+    ctx.lineTo(72, 100);
+    ctx.lineTo(58, 84);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Visor Eyes
+    ctx.fillStyle = '#1e1b4b';
+    drawRoundedRect(ctx, 46, 44, 52, 18, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(60, 53, 5, 0, Math.PI * 2);
+    ctx.arc(84, 53, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Enchanted Floating Tome (Review Guardian)
+  createCanvasTexture(scene, 'monster-review', 144, 144, (ctx) => {
+    ctx.fillStyle = 'rgba(131, 24, 67, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(72, 120, 38, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wings
+    ctx.fillStyle = '#fbcfe8';
+    ctx.strokeStyle = '#831843';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(36, 60);
+    ctx.quadraticCurveTo(6, 36, 16, 74);
+    ctx.quadraticCurveTo(22, 88, 38, 78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(108, 60);
+    ctx.quadraticCurveTo(138, 36, 128, 74);
+    ctx.quadraticCurveTo(122, 88, 106, 78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Book Cover
+    const bGrad = ctx.createLinearGradient(34, 32, 110, 106);
+    bGrad.addColorStop(0, '#f43f5e');
+    bGrad.addColorStop(1, '#9d174d');
+    ctx.fillStyle = bGrad;
+    drawRoundedRect(ctx, 36, 34, 72, 74, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pages edge
+    ctx.fillStyle = '#fefce8';
+    drawRoundedRect(ctx, 42, 42, 60, 58, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Star emblem & cute eyes
+    ctx.fillStyle = '#facc15';
+    drawStar(ctx, 72, 62, 5, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4c0519';
+    ctx.beginPath();
+    ctx.arc(60, 84, 4, 0, Math.PI * 2);
+    ctx.arc(84, 84, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 3. Boy's Handheld Blaster Weapons (96x48)
+  const weaponSpecs: Record<string, { body: string; glow: string; tip: string }> = {
+    'weapon-spark': { body: '#0284c7', glow: '#38bdf8', tip: '#e0f2fe' },
+    'weapon-twin-flame': { body: '#ea580c', glow: '#fb923c', tip: '#fef08a' },
+    'weapon-triple-spread': { body: '#059669', glow: '#34d399', tip: '#bbf7d0' },
+    'weapon-thunder-nova': { body: '#7c3aed', glow: '#facc15', tip: '#fef08a' }
+  };
+
+  Object.entries(weaponSpecs).forEach(([key, spec]) => {
+    createCanvasTexture(scene, key, 96, 48, (ctx) => {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      // Barrel & stock
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(ctx, 10, 14, 62, 20, 7);
+      ctx.fill();
+      ctx.stroke();
+      // Accent core
+      ctx.fillStyle = spec.body;
+      drawRoundedRect(ctx, 18, 10, 44, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing muzzle
+      ctx.fillStyle = spec.glow;
+      drawRoundedRect(ctx, 56, 12, 24, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = spec.tip;
+      ctx.beginPath();
+      ctx.arc(76, 20, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+
+  // 4. Boy's Projectiles + Enemy Spit + Pickups (64x64)
+  createCanvasTexture(scene, 'proj-spark', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 26);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.4, '#38bdf8');
+    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(32, 32, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.ellipse(34, 32, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  createCanvasTexture(scene, 'proj-twin-flame', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(34, 32, 4, 32, 32, 28);
+    g.addColorStop(0, '#fef08a');
+    g.addColorStop(0.45, '#f97316');
+    g.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(32, 32, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(35, 32, 8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  createCanvasTexture(scene, 'proj-triple-spread', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(34, 32, 4, 32, 32, 26);
+    g.addColorStop(0, '#d1fae5');
+    g.addColorStop(0.5, '#10b981');
+    g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(32, 32, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ecfdf5';
+    ctx.strokeStyle = '#059669';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(52, 32);
+    ctx.lineTo(22, 22);
+    ctx.lineTo(28, 32);
+    ctx.lineTo(22, 42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  createCanvasTexture(scene, 'proj-thunder-nova', 72, 72, (ctx) => {
+    const g = ctx.createRadialGradient(36, 36, 4, 36, 36, 32);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, '#fde047');
+    g.addColorStop(0.7, '#a855f7');
+    g.addColorStop(1, 'rgba(168, 85, 247, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(36, 36, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    drawStar(ctx, 36, 36, 4, 16, 6);
+    ctx.fill();
+  });
+
+  createCanvasTexture(scene, 'proj-enemy', 48, 48, (ctx) => {
+    const g = ctx.createRadialGradient(24, 24, 3, 24, 24, 20);
+    g.addColorStop(0, '#fecdd3');
+    g.addColorStop(0.5, '#f43f5e');
+    g.addColorStop(1, 'rgba(225, 29, 72, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(24, 24, 20, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Crystal drop pickup
+  createCanvasTexture(scene, 'pickup-crystal', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 26);
+    g.addColorStop(0, '#bae6fd');
+    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(32, 32, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#0c4a6e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(32, 10);
+    ctx.lineTo(48, 30);
+    ctx.lineTo(32, 54);
+    ctx.lineTo(16, 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.moveTo(32, 14);
+    ctx.lineTo(42, 30);
+    ctx.lineTo(32, 46);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Starlight flower crystal prop (for Star Academy tile 4)
+  createCanvasTexture(scene, 'star-flower-crystal', 64, 64, (ctx) => {
+    const glow = ctx.createRadialGradient(32, 32, 2, 32, 32, 26);
+    glow.addColorStop(0, 'rgba(232, 121, 249, 0.55)');
+    glow.addColorStop(1, 'rgba(232, 121, 249, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(32, 32, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#4c1d95';
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#e879f9';
+    ctx.beginPath();
+    ctx.moveTo(32, 12);
+    ctx.lineTo(42, 34);
+    ctx.lineTo(32, 46);
+    ctx.lineTo(22, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.moveTo(19, 26);
+    ctx.lineTo(27, 40);
+    ctx.lineTo(16, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
+export async function syncGirlDollPhaserTextures(
   scene: Phaser.Scene,
-  key: string,
-  size: number,
-  draw: (g: Phaser.GameObjects.Graphics) => void
-): void {
-  if (scene.textures.exists(key)) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  draw(g);
-  g.generateTexture(key, size, size);
-  g.destroy();
-}
-
-export function ensureProceduralTextures(scene: Phaser.Scene, theme: ThemeKind): void {
-  const S = 48;
-
-  // 1. Tiles (themed)
-  const tilePrefix = `${theme}-tile`;
-
-  // Tile 0: Grass / Academy Lawn
-  generateTextureFromDrawer(scene, `${tilePrefix}-0`, S, (g) => {
-    const base = theme === 'dino-island' ? 0x4ade80 : 0x6ee7b7;
-    const shade = theme === 'dino-island' ? 0x22c55e : 0x34d399;
-    const accent = theme === 'dino-island' ? 0x86efac : 0xc4b5fd;
-    drawPixelRect(g, 0, 0, S, S, base);
-    drawPixelRect(g, 6, 10, 4, 4, shade);
-    drawPixelRect(g, 28, 30, 6, 4, shade);
-    drawPixelRect(g, 36, 12, 4, 6, accent, 0.7);
-    drawPixelRect(g, 14, 34, 4, 4, accent, 0.7);
-  });
-
-  // Tile 1: Water / Starry Moat
-  generateTextureFromDrawer(scene, `${tilePrefix}-1`, S, (g) => {
-    const base = theme === 'dino-island' ? 0x0284c7 : 0x312e81;
-    const wave = theme === 'dino-island' ? 0x38bdf8 : 0x818cf8;
-    const sparkle = theme === 'dino-island' ? 0xbae6fd : 0xfde047;
-    drawPixelRect(g, 0, 0, S, S, base);
-    drawPixelRect(g, 6, 12, 16, 4, wave, 0.75);
-    drawPixelRect(g, 24, 30, 16, 4, wave, 0.75);
-    drawPixelRect(g, 32, 10, 4, 4, sparkle, 0.9);
-    drawPixelRect(g, 12, 36, 4, 4, sparkle, 0.8);
-  });
-
-  // Tile 2: Path
-  generateTextureFromDrawer(scene, `${tilePrefix}-2`, S, (g) => {
-    const base = theme === 'dino-island' ? 0xfde68a : 0xe9d5ff;
-    const stone = theme === 'dino-island' ? 0xf59e0b : 0xc084fc;
-    const light = theme === 'dino-island' ? 0xfef3c7 : 0xf5f3ff;
-    drawPixelRect(g, 0, 0, S, S, base);
-    drawPixelRect(g, 4, 6, 16, 12, light, 0.65);
-    drawPixelRect(g, 26, 26, 16, 14, light, 0.65);
-    drawPixelRect(g, 24, 8, 12, 8, stone, 0.28);
-    drawPixelRect(g, 8, 28, 10, 10, stone, 0.28);
-  });
-
-  // Tile 3: Tree / Crystal Pillar
-  generateTextureFromDrawer(scene, `${tilePrefix}-3`, S, (g) => {
-    const grass = theme === 'dino-island' ? 0x4ade80 : 0x6ee7b7;
-    drawPixelRect(g, 0, 0, S, S, grass);
-    if (theme === 'dino-island') {
-      // Palm/Pixel Tree
-      drawPixelRect(g, 20, 28, 8, 16, 0x92400e);
-      drawPixelRect(g, 10, 12, 28, 18, 0x15803d);
-      drawPixelRect(g, 14, 6, 20, 14, 0x16a34a);
-      drawPixelRect(g, 18, 10, 8, 6, 0x4ade80);
-    } else {
-      // Crystal Star Tree
-      drawPixelRect(g, 20, 30, 8, 14, 0x6d28d9);
-      drawPixelRect(g, 10, 14, 28, 18, 0x9333ea);
-      drawPixelRect(g, 14, 6, 20, 14, 0xc084fc);
-      drawPixelRect(g, 21, 10, 6, 6, 0xfef08a);
-    }
-  });
-
-  // Tile 4: Flowers / Glowing Mushrooms
-  generateTextureFromDrawer(scene, `${tilePrefix}-4`, S, (g) => {
-    const base = theme === 'dino-island' ? 0x4ade80 : 0x6ee7b7;
-    drawPixelRect(g, 0, 0, S, S, base);
-    const petalA = theme === 'dino-island' ? 0xf43f5e : 0xf472b6;
-    const petalB = theme === 'dino-island' ? 0xfacc15 : 0x38bdf8;
-    drawPixelRect(g, 10, 12, 10, 10, petalA);
-    drawPixelRect(g, 13, 15, 4, 4, 0xffffff);
-    drawPixelRect(g, 28, 28, 10, 10, petalB);
-    drawPixelRect(g, 31, 31, 4, 4, 0xfef08a);
-  });
-
-  // Tile 5: Bridge / Stone Plaza
-  generateTextureFromDrawer(scene, `${tilePrefix}-5`, S, (g) => {
-    const base = theme === 'dino-island' ? 0xd97706 : 0xa855f7;
-    const plank = theme === 'dino-island' ? 0xfbbf24 : 0xd8b4fe;
-    const line = theme === 'dino-island' ? 0x92400e : 0x6b21a8;
-    drawPixelRect(g, 0, 0, S, S, base);
-    for (let y = 4; y < S; y += 12) {
-      drawPixelRect(g, 2, y, S - 4, 8, plank);
-      drawPixelRect(g, 2, y + 8, S - 4, 2, line);
-    }
-  });
-
-  // 2. Hero Sprites
-  generateTextureFromDrawer(scene, 'hero-playerA', S, (g) => {
-    // Shadow
-    drawPixelRect(g, 12, 40, 24, 5, 0x0f172a, 0.35);
-    // Cape
-    drawPixelRect(g, 10, 22, 28, 14, 0xef4444);
-    // Armor Body
-    drawPixelRect(g, 14, 22, 20, 16, 0x3b82f6);
-    drawPixelRect(g, 18, 24, 12, 8, 0x93c5fd);
-    // Legs
-    drawPixelRect(g, 15, 38, 7, 6, 0x1e3a8a);
-    drawPixelRect(g, 26, 38, 7, 6, 0x1e3a8a);
-    // Helmet & Face
-    drawPixelRect(g, 13, 6, 22, 16, 0x60a5fa);
-    drawPixelRect(g, 16, 12, 16, 9, 0xfef3c7);
-    // Eyes
-    drawPixelRect(g, 18, 14, 4, 4, 0x0f172a);
-    drawPixelRect(g, 26, 14, 4, 4, 0x0f172a);
-    // Helmet Plume
-    drawPixelRect(g, 20, 2, 8, 5, 0xfacc15);
-    // Tiny Sword
-    drawPixelRect(g, 36, 18, 4, 16, 0xe2e8f0);
-    drawPixelRect(g, 34, 30, 8, 3, 0xf59e0b);
-  });
-
-  generateTextureFromDrawer(scene, 'hero-playerB', S, (g) => {
-    // Shadow
-    drawPixelRect(g, 12, 40, 24, 5, 0x1e1b4b, 0.35);
-    // Dress / Cloak
-    drawPixelRect(g, 13, 22, 22, 17, 0xc084fc);
-    drawPixelRect(g, 16, 24, 16, 12, 0xf472b6);
-    // Boots
-    drawPixelRect(g, 16, 39, 6, 5, 0x6d28d9);
-    drawPixelRect(g, 26, 39, 6, 5, 0x6d28d9);
-    // Face
-    drawPixelRect(g, 15, 11, 18, 12, 0xfef3c7);
-    // Eyes
-    drawPixelRect(g, 18, 15, 3, 4, 0x3b0764);
-    drawPixelRect(g, 27, 15, 3, 4, 0x3b0764);
-    // Witch/Academy Hat
-    drawPixelRect(g, 9, 10, 30, 4, 0x7e22ce);
-    drawPixelRect(g, 15, 3, 18, 8, 0x9333ea);
-    drawPixelRect(g, 21, 5, 6, 4, 0xfde047);
-    // Star Wand
-    drawPixelRect(g, 37, 16, 3, 18, 0xa855f7);
-    drawPixelRect(g, 35, 12, 7, 7, 0xfde047);
-  });
-
-  // 3. NPC Sprites
-  const npcConfigs: Record<string, { hat: number; robe: number; hair: number }> = {
-    'npc-knight': { hat: 0xf59e0b, robe: 0x0284c7, hair: 0x78350f },
-    'npc-scholar': { hat: 0x0ea5e9, robe: 0x10b981, hair: 0x334155 },
-    'npc-ranger': { hat: 0x16a34a, robe: 0x65a30d, hair: 0x92400e },
-    'npc-elder': { hat: 0xfef08a, robe: 0x7c3aed, hair: 0xe2e8f0 },
-    'npc-mage': { hat: 0x4f46e5, robe: 0x6366f1, hair: 0xfde047 },
-    'npc-fairy': { hat: 0xf472b6, robe: 0xec4899, hair: 0xbae6fd }
-  };
-
-  Object.entries(npcConfigs).forEach(([key, palette]) => {
-    generateTextureFromDrawer(scene, key, S, (g) => {
-      drawPixelRect(g, 12, 40, 24, 5, 0x0f172a, 0.3);
-      drawPixelRect(g, 14, 22, 20, 18, palette.robe);
-      drawPixelRect(g, 15, 10, 18, 12, 0xfef3c7);
-      drawPixelRect(g, 14, 7, 20, 5, palette.hair);
-      drawPixelRect(g, 12, 4, 24, 5, palette.hat);
-      drawPixelRect(g, 18, 14, 3, 4, 0x0f172a);
-      drawPixelRect(g, 27, 14, 3, 4, 0x0f172a);
-      if (key === 'npc-fairy') {
-        drawPixelRect(g, 6, 20, 8, 12, 0xe0f2fe, 0.8);
-        drawPixelRect(g, 34, 20, 8, 12, 0xe0f2fe, 0.8);
-      }
-    });
-  });
-
-  // 4. Treasure Chests
-  generateTextureFromDrawer(scene, 'chest-closed', S, (g) => {
-    drawPixelRect(g, 8, 38, 32, 5, 0x0f172a, 0.35);
-    drawPixelRect(g, 8, 14, 32, 24, 0xb45309);
-    drawPixelRect(g, 10, 16, 28, 8, 0xf59e0b);
-    drawPixelRect(g, 8, 22, 32, 4, 0xfde047);
-    drawPixelRect(g, 20, 20, 8, 10, 0xfef08a);
-    drawPixelRect(g, 22, 24, 4, 4, 0x78350f);
-  });
-
-  generateTextureFromDrawer(scene, 'chest-open', S, (g) => {
-    drawPixelRect(g, 8, 38, 32, 5, 0x0f172a, 0.25);
-    drawPixelRect(g, 8, 10, 32, 10, 0x92400e);
-    drawPixelRect(g, 8, 22, 32, 16, 0xb45309);
-    drawPixelRect(g, 12, 18, 24, 6, 0xfde047);
-    drawPixelRect(g, 18, 8, 4, 4, 0xfef08a);
-    drawPixelRect(g, 26, 6, 4, 4, 0x38bdf8);
-  });
-
-  // 5. Monsters
-  const monsterPalettes: Record<string, { body: number; belly: number; eyes: number; horn: number }> = {
-    'monster-dino': { body: 0x22c55e, belly: 0xbbf7d0, eyes: 0x0f172a, horn: 0xfacc15 },
-    'monster-triceratops': { body: 0xf97316, belly: 0xfed7aa, eyes: 0x0f172a, horn: 0xfef3c7 },
-    'monster-trex': { body: 0xef4444, belly: 0xfecaca, eyes: 0xfef08a, horn: 0xfde047 },
-    'monster-slime': { body: 0x38bdf8, belly: 0xbae6fd, eyes: 0x1e3a8a, horn: 0xffffff },
-    'monster-phantom': { body: 0xa855f7, belly: 0xe9d5ff, eyes: 0xfef08a, horn: 0xf472b6 },
-    'monster-golem': { body: 0x6366f1, belly: 0xc7d2fe, eyes: 0xf43f5e, horn: 0xfde047 },
-    'monster-review': { body: 0xec4899, belly: 0xfce7f3, eyes: 0xfef08a, horn: 0x38bdf8 }
-  };
-
-  Object.entries(monsterPalettes).forEach(([key, pal]) => {
-    generateTextureFromDrawer(scene, key, S, (g) => {
-      drawPixelRect(g, 10, 40, 28, 5, 0x0f172a, 0.35);
-      // Body
-      drawPixelRect(g, 10, 14, 28, 25, pal.body);
-      drawPixelRect(g, 14, 10, 20, 8, pal.body);
-      // Belly
-      drawPixelRect(g, 16, 24, 16, 12, pal.belly);
-      // Horns / Crest
-      drawPixelRect(g, 12, 6, 5, 6, pal.horn);
-      drawPixelRect(g, 31, 6, 5, 6, pal.horn);
-      // Eyes
-      drawPixelRect(g, 15, 16, 5, 5, pal.eyes);
-      drawPixelRect(g, 28, 16, 5, 5, pal.eyes);
-      // Review Monster Book Aura
-      if (key === 'monster-review') {
-        drawPixelRect(g, 18, 2, 12, 6, 0xfde047);
-      }
-    });
-  });
+  wardrobe: GirlWardrobeState
+): Promise<void> {
+  const poses: DollPose[] = ['idle', 'walkA', 'walkB', 'cheer'];
+  await Promise.all(
+    poses.map(
+      (pose) =>
+        new Promise<void>((resolve) => {
+          const key = `girl-hero-${pose}`;
+          const svg = buildGirlCharacterSvg(wardrobe, pose, 160, 196);
+          const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+          const img = new Image();
+          img.onload = () => {
+            if (!scene.sys || !scene.sys.isActive()) {
+              resolve();
+              return;
+            }
+            let canvasTex = scene.textures.exists(key)
+              ? (scene.textures.get(key) as Phaser.Textures.CanvasTexture)
+              : null;
+            if (!canvasTex || !canvasTex.getContext) {
+              canvasTex = scene.textures.createCanvas(key, 160, 196);
+            }
+            if (canvasTex) {
+              const ctx = canvasTex.getContext();
+              ctx.clearRect(0, 0, 160, 196);
+              ctx.drawImage(img, 0, 0, 160, 196);
+              canvasTex.refresh();
+            }
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = encoded;
+        })
+    )
+  );
 }

@@ -129,6 +129,56 @@ export interface CurriculumData {
   questions: Question[];
 }
 
+export type WeaponEffectId = 'spark' | 'twin-flame' | 'triple-spread' | 'thunder-nova';
+
+export interface WeaponEffectConfig {
+  id: WeaponEffectId;
+  name: string;
+  subtitle: string;
+  description: string;
+  icon: string;
+  color: string;
+  glowHex: number;
+  unlockCostCrystals: number;
+  unlockCostGold: number;
+  damageMultiplier: number;
+  cooldownMs: number;
+  projectileCount: number;
+  spreadDeg: number;
+  aoeRadius: number;
+}
+
+export interface BoyUpgradeState {
+  attackLevel: number;
+  hpLevel: number;
+  fireRateLevel: number;
+  unlockedEffects: WeaponEffectId[];
+  activeEffectId: WeaponEffectId;
+}
+
+export type WardrobeSlot = 'hair' | 'outfit' | 'wings' | 'headwear' | 'wand' | 'aura';
+
+export interface WardrobeItemConfig {
+  id: string;
+  slot: WardrobeSlot;
+  name: string;
+  description: string;
+  rarity: 'common' | 'rare' | 'epic';
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  costGold: number;
+  costRibbons: number;
+  unlockedByRewardId?: string;
+  unlockHint?: string;
+  previewStyleKey: string;
+}
+
+export interface GirlWardrobeState {
+  unlockedIds: string[];
+  equipped: Record<WardrobeSlot, string>;
+}
+
 export interface MistakeRecord {
   questionId: string;
   unitId: string;
@@ -147,10 +197,13 @@ export interface PlayerSaveData {
   exp: number;
   nextLevelExp: number;
   gold: number;
+  crystals: number;
   hp: number;
   maxHp: number;
   inventory: RewardItem[];
   equippedItemId?: string;
+  boyUpgrades?: BoyUpgradeState;
+  girlWardrobe?: GirlWardrobeState;
   completedQuestionIds: string[];
   openedChestIds: string[];
   defeatedMonsterIds: string[];

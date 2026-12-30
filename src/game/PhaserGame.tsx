@@ -6,6 +6,7 @@ import { NearbyTarget, WorldScene } from './WorldScene';
 export interface PhaserGameHandle {
   setJoystickVector: (x: number, y: number) => void;
   triggerNearbyInteraction: () => void;
+  setFiringHeld: (held: boolean) => void;
 }
 
 interface PhaserGameProps {
@@ -16,6 +17,8 @@ interface PhaserGameProps {
   onNearbyTargetChange: (target: NearbyTarget | null) => void;
   onTriggerEncounter: (encounter: ActiveEncounter) => void;
   onPositionSave: (x: number, y: number) => void;
+  onPlayerDamaged: (amount: number) => void;
+  onCollectCombatLoot: (crystals: number, gold: number, exp: number, label: string) => void;
 }
 
 export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
@@ -27,7 +30,9 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
       paused,
       onNearbyTargetChange,
       onTriggerEncounter,
-      onPositionSave
+      onPositionSave,
+      onPlayerDamaged,
+      onCollectCombatLoot
     },
     ref
   ) => {
@@ -38,9 +43,17 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
     const callbacksRef = useRef({
       onNearbyTargetChange,
       onTriggerEncounter,
-      onPositionSave
+      onPositionSave,
+      onPlayerDamaged,
+      onCollectCombatLoot
     });
-    callbacksRef.current = { onNearbyTargetChange, onTriggerEncounter, onPositionSave };
+    callbacksRef.current = {
+      onNearbyTargetChange,
+      onTriggerEncounter,
+      onPositionSave,
+      onPlayerDamaged,
+      onCollectCombatLoot
+    };
 
     useImperativeHandle(ref, () => ({
       setJoystickVector: (x: number, y: number) => {
@@ -48,6 +61,9 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
       },
       triggerNearbyInteraction: () => {
         sceneRef.current?.triggerNearbyInteraction();
+      },
+      setFiringHeld: (held: boolean) => {
+        sceneRef.current?.setFiringHeld(held);
       }
     }));
 
@@ -58,7 +74,10 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
       scene.initData(curriculum, saveData, activeMistakeIds, {
         onNearbyTargetChange: (t) => callbacksRef.current.onNearbyTargetChange(t),
         onTriggerEncounter: (e) => callbacksRef.current.onTriggerEncounter(e),
-        onPositionSave: (x, y) => callbacksRef.current.onPositionSave(x, y)
+        onPositionSave: (x, y) => callbacksRef.current.onPositionSave(x, y),
+        onPlayerDamaged: (amount) => callbacksRef.current.onPlayerDamaged(amount),
+        onCollectCombatLoot: (crystals, gold, exp, label) =>
+          callbacksRef.current.onCollectCombatLoot(crystals, gold, exp, label)
       });
       sceneRef.current = scene;
 
@@ -67,8 +86,10 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
         parent: containerRef.current,
         width: containerRef.current.clientWidth || window.innerWidth,
         height: containerRef.current.clientHeight || window.innerHeight,
-        backgroundColor: curriculum.worldId === 'playerA' ? '#082f49' : '#1e1b4b',
-        pixelArt: true,
+        backgroundColor: curriculum.worldId === 'playerA' ? '#5bbdd5' : '#354373',
+        pixelArt: false,
+        antialias: true,
+        roundPixels: false,
         scale: {
           mode: Phaser.Scale.RESIZE,
           autoCenter: Phaser.Scale.CENTER_BOTH
@@ -82,7 +103,6 @@ export const PhaserGame = React.forwardRef<PhaserGameHandle, PhaserGameProps>(
         game.destroy(true);
         gameRef.current = null;
       };
-      // Recreate Phaser game only when switching world/playerId
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [curriculum.worldId]);
 
